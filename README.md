@@ -23,6 +23,18 @@ Use Omega Store on the device for additional sources or your own IPAs. Omega Loa
 
 **This is a locally built, ad-hoc signed Mac app.** It hasn’t been notarized by Apple. Use a build and source you trust. The app’s first screen checks its bundled IPA locally. USB discovery starts when you select Find Device.
 
+## Which installation path should I use?
+
+| Situation | Action |
+|---|---|
+| Setting up a device for the first time | Use **Find Device** in Loader. The Mac checks trust, installs Store and verifies pairing. |
+| Store installed, but pairing failed | Keep the same device connected and choose **Retry Pairing** in the current session. |
+| Store opens and just needs more time | Use **Renewal & Updates** on the device. Renewing the signature keeps the installed version. |
+| Updating a working Store | Use the trusted IPA and its SHA-256 with **Update from Files** in the Store. Review the version, app identity and edition before confirming. |
+| Adding other apps | Use the on-device Store. A native installation uses a device slot. LiveContainer needs its own slot and can host compatible guests without a slot per guest. |
+
+Build 2 was checked with [Omega Store](https://github.com/Omega-Omega-Omega/Omega-Store) 1.0.0 build 13. Source checkouts use the public LocSim edition by default. The version alone cannot establish that two packages contain the same edition. Rebuild Loader with the exact IPA you intend to distribute.
+
 ## What installation changes
 
 The helper uses the selected Apple development team to register the device and app, obtain a development profile, sign Omega Store and install the result. It does not request the increased memory capability. The final identifier is `com.omega.store.TEAMID`. Signing reuses the main profile for the widget as in iLoader. The app and widget receive only the matching `group.com.omega.store.TEAMID` app group and use the default per-app keychain.
