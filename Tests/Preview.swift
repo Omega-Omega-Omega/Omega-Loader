@@ -9,13 +9,26 @@ import SwiftUI
         let directory = URL(fileURLWithPath: CommandLine.arguments[1])
         let model = Installer()
         let workflows = [
-            Response(event: "ready", version: "1.0.0"),
-            Response(event: "devices", choices: [Choice(id: "preview", label: "iPhone 15 Pro Max", version: "27.0")]),
+            Response(event: "ready", version: "1.0.0", build: "12"),
+            Response(event: "devices", choices: [
+                Choice(id: "preview", label: "iPhone", version: "27.0"),
+                Choice(id: "tablet", label: "iPad Pro", version: "27.1", tablet: true),
+            ]),
+            Response(event: "checkingDevice"),
+            Response(event: "checkedDevice", choices: [
+                Choice(id: "tablet", label: "iPad Pro", version: "27.1", tablet: true)
+            ]),
             Response(event: "verify", unknown: false, sms: false),
             Response(event: "team", choices: [Choice(id: "team", label: "Personal Team")]),
             Response(event: "certificate", choices: [Choice(id: "fixture", label: "MacBook Pro · …000000")]),
-            Response(event: "pair"), Response(event: "installing"), Response(event: "retryTransfer"),
-            Response(event: "done"), Response(event: "error", reason: "missing"),
+            Response(event: "preparing"), Response(event: "pair"), Response(event: "installing"),
+            Response(event: "transfer"), Response(event: "retryTransfer"),
+            Response(event: "done"), Response(event: "error", reason: "trust"),
+            Response(event: "error", reason: "downgrade"),
+            Response(event: "error", reason: "inspect"),
+            Response(event: "error", reason: "idLimit"),
+            Response(event: "error", reason: "appLimit"),
+            Response(event: "error", reason: "missing"),
         ]
         for step in workflows {
             model.accept(step)
@@ -37,7 +50,7 @@ import SwiftUI
                 frame.cacheDisplay(in: frame.bounds, to: bitmap)
                 let png = bitmap.representation(using: .png, properties: [:])!
                 try png.write(
-                    to: directory.appendingPathComponent("\(step.event)-\(scheme == .dark ? "dark" : "light").png"))
+                    to: directory.appendingPathComponent("\(step.reason ?? step.event)-\(scheme == .dark ? "dark" : "light").png"))
             }
         }
         precondition(model.screen == .failed("missing"))

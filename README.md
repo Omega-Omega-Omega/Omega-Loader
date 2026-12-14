@@ -5,9 +5,17 @@ Omega Loader installs the included Omega Store on an iPhone or iPad over USB. It
 ## Install Omega Store
 
 1. Open **Omega Loader** on the Mac. Connect your unlocked iPhone or iPad running iOS or iPadOS 15 or later. If prompted, trust the connection in Finder and on your device.
-2. Click **Find Device**. Choose the destination if several devices are connected. Enter the Apple Account you’ll use in Omega Store and click **Install Omega Store**.
-3. Complete Apple verification and approve any pairing prompt on your device. If asked, choose your development team. Keep the USB cable connected until installation and pairing verification finish.
-4. On the device, enable Developer Mode and trust your developer profile if prompted. Open **Omega Store** and follow the setup checklist, including the local VPN, account and connection check. Refresh from **My Apps** before the displayed expiration date.
+2. Click **Find Device**. If several compatible devices are connected, choose the destination explicitly. Loader checks the USB trust session before asking for your Apple Account. If it fails, unlock your device, select it in Finder and confirm Trust on both ends.
+3. Check the device name and system version. Choose **Change** if needed. Enter the Apple Account you’ll use in Omega Store and click **Install Omega Store**. Approve verification or pairing requests privately. If asked, select the same team you use for Omega Store. Keep USB connected until **Installed and paired** appears.
+4. Disconnect the device. Enable Developer Mode and trust your developer profile in Settings if prompted. Connect to Wi-Fi, turn on LocalDevVPN, then open Omega Store. Sign in with the same account if asked and refresh the Store. Check the new expiry date in My Apps.
+
+### Checks the Mac performs for you
+
+Loader verifies the bundled app and shows its version and build number. After sign-in, it checks whether the team already has the Store App ID and stops before provisioning if a new one is required and Apple reports none available. This check concerns registration capacity. The device confirms native app slot availability during installation. Loader never deactivates another app.
+
+Before modifying pairing, Loader rechecks the same physical device and looks up the Store identifier for your team. It refuses to replace a newer Store with an older copy. After installation it checks the exact identifier, version and build again before copying the pairing record and reading it back. If the device is slow to report the new build, Loader retries the lookup automatically. **Retry Pairing** repeats the handoff on that same device without another sign-in or app installation.
+
+Loader never sends the Apple Account password or verification code to the installed app. Apple authorization, trusted-device approvals, local VPN activation and first refresh can still require your participation.
 
 Use Omega Store on the device for additional sources or your own IPAs. Omega Loader offers no IPA picker, download URL, repository browser, account manager, pairing export or updater.
 
@@ -33,12 +41,13 @@ Use Xcode with the macOS 26 or newer SDK and Icon Composer, plus stable Rust wit
 ```sh
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
 UNIVERSAL=1 ./Scripts/build.sh
+./Scripts/test-flow.sh
 ./Scripts/smoke.sh
 ```
 
 Omit `UNIVERSAL=1` to build only for the current Mac. The script writes `../Omega Loader.app` and `../Omega-Loader-macOS.zip`. Optional first and second arguments override the input IPA and output app paths. Paths are relative to the checkout. The executable uses the exact IPA digest supplied at compile time. Rebuild the Loader when the Store changes.
 
-The build runs Rust tests, compiles the editable Mac icon, signs both executables locally, verifies the package before and after ZIP extraction, and compares the embedded IPA with its input. The smoke test uses the real Swift process controller to verify the bundled IPA and exercises rejection of unsupported commands and changed payloads using a temporary copy. Neither command needs a phone, signing account or personal certificate. To render light and dark sample states with fixture data run `./Scripts/preview.sh build/previews` from this checkout. Inactive window controls appear gray in offscreen renders.
+The build runs Rust tests, compiles the editable Mac icon, signs both executables locally, verifies the package before and after ZIP extraction, and compares the embedded IPA with its input. The offline controller tests exercise device choice, matched trust, account state, recovery and handoff with synthetic fixtures. The smoke test uses the real Swift process controller to verify the bundled IPA and exercises rejection of unsupported commands and changed payloads using a temporary copy. These checks need no phone, signing account or personal certificate. To render light and dark sample states with fixture data run `./Scripts/preview.sh build/previews` from this checkout. Inactive window controls appear gray in offscreen renders.
 
 To rehearse the certificate handoff and code signing on a temporary copy of the actual Store, run the following command with OpenSSL 3 available. The test generates a disposable, self-signed identity. It reads the resulting Store and widget entitlements, checks the certificate password and confirms that the artwork, LocSim and backup helper remain intact. It neither requests a provisioning profile nor produces an installable artifact.
 

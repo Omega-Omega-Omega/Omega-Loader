@@ -28,6 +28,8 @@ pub enum Failure {
     Anisette,
     Developer,
     ProfileGroup,
+    Inspect,
+    Downgrade,
     CertificateLimit,
     AppLimit,
     IdLimit,

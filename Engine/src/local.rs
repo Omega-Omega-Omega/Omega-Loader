@@ -26,6 +26,7 @@ struct Build {
     identifier: String,
     devices: Vec<String>,
     widget: bool,
+    release: pairing::Release,
 }
 
 fn read_plist(path: &Path) -> Result<Dictionary, Failure> {
@@ -242,6 +243,11 @@ fn validate() -> Result<Build, Failure> {
         _stage: stage,
         app,
         identifier: identifier.to_owned(),
+        release: pairing::Release::parse(
+            string(&info, "CFBundleShortVersionString").ok_or(Failure::Payload)?,
+            string(&info, "CFBundleVersion").ok_or(Failure::Payload)?,
+        )
+        .ok_or(Failure::Payload)?,
         devices,
         widget,
     })
@@ -267,15 +273,18 @@ pub async fn install(token: Option<&String>, mode: &str) -> Result<(), Failure> 
     if !build.devices.contains(&device.provider.udid) {
         return Err(Failure::DeviceProfile);
     }
-    if mode == "local-update" {
+    if mode != "local-pair" {
         timeout(
             Duration::from_secs(15),
-            pairing::installed(&device, &build.identifier),
+            pairing::allow_install(
+                &device,
+                &build.identifier,
+                build.release,
+                mode == "local-update",
+            ),
         )
         .await
-        .map_err(|_| Failure::Transfer)??;
-    }
-    if mode != "local-pair" {
+        .map_err(|_| Failure::Inspect)??;
         send(json!({"event":"installing"}))?;
         let last = std::sync::atomic::AtomicU64::new(0);
         timeout(
@@ -293,6 +302,7 @@ pub async fn install(token: Option<&String>, mode: &str) -> Result<(), Failure> 
         send(json!({"event":"installed"}))?;
     }
     let id = build.identifier.clone();
+    let release = build.release;
     drop(build);
     let mut installed = false;
     for attempt in 0..3 {
@@ -300,7 +310,11 @@ pub async fn install(token: Option<&String>, mode: &str) -> Result<(), Failure> 
             tokio::time::sleep(Duration::from_secs(1)).await;
         }
         if matches!(
-            timeout(Duration::from_secs(15), pairing::installed(&device, &id)).await,
+            timeout(
+                Duration::from_secs(15),
+                pairing::installed(&device, &id, release)
+            )
+            .await,
             Ok(Ok(()))
         ) {
             installed = true;
@@ -317,7 +331,7 @@ pub async fn install(token: Option<&String>, mode: &str) -> Result<(), Failure> 
     let record = timeout(Duration::from_secs(150), pairing::generate(&device))
         .await
         .map_err(|_| Failure::Pairing)??;
-    sideload::handoff(&device, &id, &record).await
+    sideload::handoff(&device, &id, release, &record).await
 }
 
 #[cfg(test)]

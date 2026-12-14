@@ -1,5 +1,6 @@
 // Replaces iLoader's public path / download commands with one pinned local IPA.
 use crate::{account, device, error::Failure, pairing, receive, send};
+use isideload::dev::app_ids::AppIdsApi;
 use isideload::sideload::application::{Application, SpecialApp};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -19,6 +20,7 @@ struct Payload {
     _staging: TempDir,
     app: PathBuf,
     version: String,
+    build: String,
 }
 
 pub(crate) fn verify_digest(data: &[u8], expected: Option<&str>) -> Result<(), Failure> {
@@ -29,7 +31,7 @@ pub(crate) fn verify_digest(data: &[u8], expected: Option<&str>) -> Result<(), F
     Ok(())
 }
 
-fn verify_identity(path: &Path) -> Result<String, Failure> {
+fn verify_identity(path: &Path) -> Result<(String, String), Failure> {
     let app = Application::new(path.to_path_buf()).map_err(|_| Failure::Payload)?;
     let info = &app.bundle.app_info;
     if app.bundle.bundle_identifier() != Some(IDENTIFIER)
@@ -54,10 +56,17 @@ fn verify_identity(path: &Path) -> Result<String, Failure> {
     if executable.contains('/') || !path.join(executable).is_file() {
         return Err(Failure::Payload);
     }
-    info.get("CFBundleShortVersionString")
-        .and_then(|v| v.as_string())
-        .map(str::to_string)
-        .ok_or(Failure::Payload)
+    let read = |key: &str| {
+        info.get(key)
+            .and_then(|v| v.as_string())
+            .filter(|value| !value.trim().is_empty())
+            .map(str::to_string)
+            .ok_or(Failure::Payload)
+    };
+    Ok((
+        read("CFBundleShortVersionString")?,
+        read("CFBundleVersion")?,
+    ))
 }
 
 fn bundled() -> Result<Payload, Failure> {
@@ -70,11 +79,13 @@ fn bundled() -> Result<Payload, Failure> {
     let data = fs::read(ipa).map_err(|_| Failure::Payload)?;
     verify_digest(&data, EXPECTED_HASH)?;
     let (staging, app) = extract(&data)?;
-    let version = verify_identity(&app)?;
+    let (version, build) = verify_identity(&app)?;
+    pairing::Release::parse(&version, &build).ok_or(Failure::Payload)?;
     Ok(Payload {
         _staging: staging,
         app,
         version,
+        build,
     })
 }
 
@@ -101,7 +112,16 @@ pub(crate) fn extract(data: &[u8]) -> Result<(TempDir, PathBuf), Failure> {
 // No USB, network or Keychain use. Runs at packaging and before the setup screen.
 pub fn inspect() -> Result<(), Failure> {
     let payload = bundled()?;
-    send(json!({"event":"ready","version":payload.version}))
+    send(json!({"event":"ready","version":payload.version,"build":payload.build}))
+}
+
+// Store and its widget use a single registered App ID. This is distinct
+// from an active app slot on the device. An update needs no new identifier.
+fn check_app_id(reusing: bool, available: Option<i64>) -> Result<(), Failure> {
+    if !reusing && available.is_some_and(|remaining| remaining <= 0) {
+        return Err(Failure::IdLimit);
+    }
+    Ok(())
 }
 
 pub async fn install() -> Result<(), Failure> {
@@ -118,6 +138,33 @@ pub async fn install() -> Result<(), Failure> {
         .await
         .map_err(|e| Failure::classify(e, Failure::Developer))?;
     let bundle_id = format!("{IDENTIFIER}.{}", team.team_id);
+    // Check the selected team's capacity before modifying Wi-Fi debugging,
+    // registering the device, requesting a certificate or creating an App ID.
+    send(json!({"event":"preparing"}))?;
+    let ids = timeout(
+        Duration::from_secs(30),
+        installer.get_dev_session().list_app_ids(&team, None),
+    )
+    .await
+    .map_err(|_| Failure::Developer)?
+    .map_err(|e| Failure::classify(e, Failure::Developer))?;
+    check_app_id(
+        ids.app_ids.iter().any(|app| app.identifier == bundle_id),
+        ids.available_quantity,
+    )?;
+    // Authentication may take long enough for a cable to be reconnected.
+    // Resolve only the same hardware, even when another device is present.
+    let device = timeout(Duration::from_secs(10), device::reconnect(&device))
+        .await
+        .map_err(|_| Failure::Missing)??;
+    let release =
+        pairing::Release::parse(&payload.version, &payload.build).ok_or(Failure::Payload)?;
+    timeout(
+        Duration::from_secs(15),
+        pairing::allow_install(&device, &bundle_id, release, false),
+    )
+    .await
+    .map_err(|_| Failure::Inspect)??;
     send(json!({"event":"pair"}))?;
     let record = timeout(Duration::from_secs(150), pairing::generate(&device))
         .await
@@ -140,28 +187,41 @@ pub async fn install() -> Result<(), Failure> {
     if special != Some(SpecialApp::SideStore) {
         return Err(Failure::Install);
     }
-    handoff(&device, &bundle_id, &record).await
+    handoff(&device, &bundle_id, release, &record).await
 }
 
 pub(crate) async fn handoff(
     device: &device::Device,
     bundle_id: &str,
+    release: pairing::Release,
     record: &[u8],
 ) -> Result<(), Failure> {
-    // Retry a slow Documents mount. The target is pinned to the exact signing
-    // team, never selected by display name or a partial bundle identifier.
+    // Wait for the exact installed build to become visible. Retry only
+    // read-only checks. A failed write needs an explicit retry from the user.
     loop {
         send(json!({"event":"transfer"}))?;
-        for _ in 0..3 {
-            let result = timeout(Duration::from_secs(15), async {
+        for attempt in 0..3 {
+            if attempt > 0 {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+            let ready = timeout(Duration::from_secs(15), async {
                 let current = device::reconnect(device).await?;
-                pairing::transfer(&current, bundle_id, record).await
+                pairing::installed(&current, bundle_id, release).await?;
+                Ok::<_, Failure>(current)
             })
             .await;
-            if matches!(result, Ok(Ok(()))) {
+            let Ok(Ok(current)) = ready else { continue };
+            if matches!(
+                timeout(
+                    Duration::from_secs(20),
+                    pairing::transfer(&current, bundle_id, record)
+                )
+                .await,
+                Ok(Ok(()))
+            ) {
                 return send(json!({"event":"done"}));
             }
-            tokio::time::sleep(Duration::from_secs(1)).await;
+            break;
         }
         send(json!({"event":"retryTransfer"}))?;
         if receive::<String>()? != "retry" {
@@ -173,6 +233,14 @@ pub(crate) async fn handoff(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn store_capacity_is_checked_before_provisioning() {
+        assert!(check_app_id(true, Some(0)).is_ok());
+        assert!(check_app_id(false, Some(1)).is_ok());
+        assert!(check_app_id(false, None).is_ok()); // paid teams may not advertise a quota
+        assert_eq!(check_app_id(false, Some(0)), Err(Failure::IdLimit));
+        assert_eq!(check_app_id(false, Some(-1)), Err(Failure::IdLimit));
+    }
     #[test]
     fn retains_full_byte_certificate_serials() {
         use isideload::sideload::cert_identity::CertificateIdentity;
@@ -239,7 +307,7 @@ mod tests {
             plist::to_file_xml(temp.path().join("Info.plist"), &json!({
                 "CFBundleIdentifier": id, "CFBundleDisplayName": name, "CFBundleName":"OmegaStore",
                 "CFBundlePackageType":"APPL", "UIFileSharingEnabled":true,
-                "CFBundleExecutable":"OmegaStore", "CFBundleShortVersionString":"1.0.0"
+                "CFBundleExecutable":"OmegaStore", "CFBundleShortVersionString":"1.0.0","CFBundleVersion":"11"
             })).unwrap();
             assert_eq!(verify_identity(temp.path()).is_ok(), accept);
         }

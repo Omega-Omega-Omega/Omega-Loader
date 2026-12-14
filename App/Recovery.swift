@@ -20,7 +20,13 @@ struct Recovery {
                     "Omega Store needs iOS or iPadOS 15 or later. Update your device or connect a compatible one.",
                     "Find Again"
                 )
-            case "missing", "trust":
+            case "trust":
+                (
+                    "Trust this Mac",
+                    "Unlock your device. Select it in Finder, choose Trust, then confirm on the device. Return here to check again.",
+                    "Check Connection"
+                )
+            case "missing":
                 (
                     "No device found",
                     "Connect your iPhone or iPad by USB and unlock it. Open it in Finder and choose Trust on both devices if asked.",
@@ -72,13 +78,25 @@ struct Recovery {
             case "idLimit":
                 (
                     "App ID limit reached",
-                    "Wait for an App ID to become available or use another developer account.", "Try Again"
+                    "Your team needs a free App ID for Omega Store. Wait for one to become available or choose another team. Removing an app won’t free an App ID.", "Try Again"
                 )
             case "appLimit":
                 (
                     "No free app slots",
-                    "Your device has reached its limit for development apps. Free a slot before trying again.",
+                    "Omega Store needs a native app slot. Free a slot on the device before trying again. Loader keeps your other apps installed.",
                     "Try Again"
+                )
+            case "inspect":
+                (
+                    "Can’t check Omega Store",
+                    "Unlock your device and reconnect it. Loader needs to verify which version is already installed before it can continue.",
+                    "Find Again"
+                )
+            case "downgrade":
+                (
+                    "A newer version is installed",
+                    "Your copy of Omega Store is newer than the one in this installer. Use a newer Omega Loader if you need to reinstall.",
+                    "Find Another Device"
                 )
             case "install":
                 (

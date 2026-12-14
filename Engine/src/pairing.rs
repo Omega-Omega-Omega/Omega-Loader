@@ -118,24 +118,82 @@ pub async fn generate(device: &Device) -> Result<Vec<u8>, Failure> {
     Ok(plist_to_xml_bytes(&combined))
 }
 
-pub async fn installed(device: &Device, bundle_id: &str) -> Result<(), Failure> {
+/// Use the same numeric version ordering as Store's on-device updater.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Release([u64; 4]);
+
+impl Release {
+    pub fn parse(version: &str, build: &str) -> Option<Self> {
+        let mut fields = [0; 4];
+        let number = |s: &str| {
+            s.bytes()
+                .all(|b| b.is_ascii_digit())
+                .then(|| s.parse::<u64>().ok())
+                .flatten()
+        };
+        for (index, part) in version.split('.').enumerate() {
+            if index >= 3 {
+                return None;
+            }
+            fields[index] = number(part)?;
+        }
+        fields[3] = number(build)?;
+        (fields[3] != 0).then_some(Self(fields))
+    }
+}
+
+fn verify_install(info: &plist::Value, bundle_id: &str) -> Result<Release, Failure> {
+    let app = info.as_dictionary().ok_or(Failure::Transfer)?;
+    let field = |key: &str| app.get(key).and_then(plist::Value::as_string);
+    if field("CFBundleIdentifier") != Some(bundle_id) {
+        return Err(Failure::Transfer);
+    }
+    Release::parse(
+        field("CFBundleShortVersionString").ok_or(Failure::Transfer)?,
+        field("CFBundleVersion").ok_or(Failure::Transfer)?,
+    )
+    .ok_or(Failure::Transfer)
+}
+
+async fn lookup(device: &Device, bundle_id: &str) -> Result<Option<Release>, Failure> {
     crate::local_stage("installedApp");
-    let provider = &device.provider;
-    let mut proxy = InstallationProxyClient::connect(provider)
+    let mut proxy = InstallationProxyClient::connect(&device.provider)
         .await
         .map_err(|_| Failure::Transfer)?;
     let apps = proxy
         .get_apps(Some("User"), Some(vec![bundle_id.to_owned()]))
         .await
         .map_err(|_| Failure::Transfer)?;
-    if !apps.contains_key(bundle_id) {
+    apps.get(bundle_id)
+        .map(|info| verify_install(info, bundle_id))
+        .transpose()
+}
+
+pub async fn allow_install(
+    device: &Device,
+    bundle_id: &str,
+    release: Release,
+    update: bool,
+) -> Result<(), Failure> {
+    match lookup(device, bundle_id)
+        .await
+        .map_err(|_| Failure::Inspect)?
+    {
+        Some(installed) if installed > release => Err(Failure::Downgrade),
+        None if update => Err(Failure::Inspect),
+        _ => Ok(()),
+    }
+}
+
+pub async fn installed(device: &Device, bundle_id: &str, expected: Release) -> Result<(), Failure> {
+    if lookup(device, bundle_id).await? != Some(expected) {
         return Err(Failure::Transfer);
     }
     Ok(())
 }
 
 pub async fn transfer(device: &Device, bundle_id: &str, pairing: &[u8]) -> Result<(), Failure> {
-    installed(device, bundle_id).await?;
+    // The caller checked the exact signed identifier and build on this connection.
     crate::local_stage("houseArrest");
     let service = HouseArrestClient::connect(&device.provider)
         .await
@@ -173,6 +231,34 @@ pub async fn transfer(device: &Device, bundle_id: &str, pairing: &[u8]) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn verify_installed_build_before_pairing() {
+        let id = "com.omega.store.TESTTEAM00";
+        let info:plist::Value = plist!(dict { "CFBundleIdentifier":id, "CFBundleShortVersionString":"1.0", "CFBundleVersion":"12", }).into();
+        assert_eq!(
+            verify_install(&info, id).unwrap(),
+            Release::parse("1.0.0", "12").unwrap()
+        );
+        assert!(verify_install(&info, "com.omega.store.OTHER").is_err());
+        assert!(verify_install(&plist!(dict {"CFBundleIdentifier":id,}).into(), id).is_err());
+    }
+    #[test]
+    fn compare_release_numerically_before_install() {
+        let existing = Release::parse("1.0", "12").unwrap();
+        assert!(existing > Release::parse("1", "9").unwrap());
+        assert!(existing < Release::parse("1.0.1", "1").unwrap());
+        assert!(Release::parse("1.10", "1").unwrap() > Release::parse("1.9.9", "12").unwrap());
+        for (name, build) in [
+            ("", "5"),
+            ("1.2.3.4", "1"),
+            ("1..2", "3"),
+            ("1.0", "0"),
+            ("1.0", "-1"),
+            ("1.0", "a"),
+        ] {
+            assert!(Release::parse(name, build).is_none());
+        }
+    }
     #[test]
     fn pairing_version_boundary() {
         assert!(!supports_remote("16.7.11"));

@@ -6,6 +6,10 @@ struct Choice: Identifiable, Decodable, Equatable {
     let label: String
     var version: String?
     var tablet: Bool?
+
+    var kind: String { tablet == true ? "iPad" : "iPhone" }
+    var platform: String { tablet == true ? "iPadOS" : "iOS" }
+    var software: String { version.map { "\(platform) \($0)" } ?? platform }
 }
 
 struct Response: Decodable {
@@ -13,13 +17,15 @@ struct Response: Decodable {
     var reason: String?
     var choices: [Choice]?
     var version: String?
+    var build: String?
     var unknown: Bool?
     var sms: Bool?
     var retry: Bool?
 }
 
 enum Screen: Hashable {
-    case checking, intro, searching, account, authorizing, verify, team, certificate, pairing, installing, transfer,
+    case checking, intro, searching, chooseDevice, checkingDevice, account, authorizing, verify, team, certificate,
+        preparing, pairing, installing, transfer,
         retryTransfer, done
     case failed(String)
 }
@@ -27,6 +33,7 @@ enum Screen: Hashable {
 @MainActor final class Installer: ObservableObject {
     @Published private(set) var screen: Screen = .checking
     @Published private(set) var version = ""
+    @Published private(set) var build = ""
     @Published private(set) var devices = [Choice]()
     @Published private(set) var request: Response?
     @Published var deviceID = ""
@@ -42,15 +49,30 @@ enum Screen: Hashable {
     private var input: FileHandle?
     private var runID = UUID()
 
-    var targetName: String { devices.first(where: { $0.id == deviceID })?.label ?? "your device" }
+    var target: Choice? { devices.first { $0.id == deviceID } }
+    var targetName: String { target?.label ?? "your device" }
+    var storeVersion: String { version.isEmpty ? "Checking app…" : "Version \(version)" + (build.isEmpty ? "" : " (\(build))") }
+    var canInstall: Bool {
+        screen == .account && devices.count == 1 && target != nil
+            && !email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !password.isEmpty
+    }
 
     func check() { launch("check", waiting: .checking) }
-    func findDevices() { launch("devices", waiting: .searching) }
+
+    func findDevices() {
+        devices = []
+        deviceID = ""
+        launch("devices", waiting: .searching)
+    }
+
+    func preflight() {
+        guard screen == .chooseDevice, let target else { return }
+        launch("preflight", waiting: .checkingDevice)
+        if input != nil { write(target.id) }
+    }
 
     func install() {
-        guard !email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-            !password.isEmpty, devices.contains(where: { $0.id == deviceID })
-        else { return }
+        guard canInstall else { return }
         struct Account: Encodable {
             let email, password, device: String
             let reset: Bool
@@ -77,6 +99,7 @@ enum Screen: Hashable {
         stop()
         email.removeAll()
         devices.removeAll()
+        deviceID = ""
         if version.isEmpty { NSApp.terminate(nil) } else { screen = .intro }
     }
 
@@ -86,7 +109,7 @@ enum Screen: Hashable {
             return
         }
         if ["apple", "anisette", "developer", "locked", "keychain", "certificateLimit"].contains(reason),
-            !devices.isEmpty
+            devices.count == 1, target != nil
         {
             offerReset = reason == "anisette"
             resetAnisette = false
@@ -110,6 +133,7 @@ enum Screen: Hashable {
         resetAnisette = false
         offerReset = false
         certificateID = ""
+        teamID = ""
     }
 
     // Only the private helper bundled in this copy of Omega Loader can be run.
@@ -160,7 +184,7 @@ enum Screen: Hashable {
             } catch { /* Malformed and incomplete replies both fail closed below. */  }
             guard let self, self.runID == ticket else { return }
             switch self.screen {
-            case .done, .failed, .intro, .account: break
+            case .done, .failed, .intro, .account, .chooseDevice: break
             default: self.screen = .failed("launch")
             }
             self.stop()
@@ -184,21 +208,37 @@ enum Screen: Hashable {
         switch event.event {
         case "ready":
             version = event.version ?? ""
-            screen = .intro
+            build = event.build ?? ""
+            screen = version.isEmpty ? .failed("payload") : .intro
         case "devices":
             devices = event.choices ?? []
-            deviceID = devices.first?.id ?? ""
-            screen = devices.isEmpty ? .failed("missing") : .account
+            deviceID = ""
+            screen = devices.isEmpty ? .failed("missing") : .chooseDevice
+        case "checkingDevice": screen = .checkingDevice
+        case "checkedDevice":
+            guard screen == .checkingDevice, let items = event.choices, items.count == 1,
+                let checked = items.first, !checked.id.isEmpty,
+                deviceID.isEmpty || checked.id == deviceID
+            else {
+                devices = []
+                deviceID = ""
+                screen = .failed("trust")
+                return
+            }
+            devices = items
+            deviceID = checked.id
+            screen = .account
         case "auth": screen = .authorizing
         case "verify":
             code.removeAll()
             screen = .verify
         case "team":
-            teamID = event.choices?.first?.id ?? ""
-            screen = .team
+            teamID = ""
+            screen = event.choices?.isEmpty == false ? .team : .failed("developer")
         case "certificate":
             certificateID = ""
             screen = .certificate
+        case "preparing": screen = .preparing
         case "pair": screen = .pairing
         case "installing": screen = .installing
         case "transfer": screen = .transfer

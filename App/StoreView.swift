@@ -25,7 +25,7 @@ struct StoreView: View {
                 artwork(118)
                     .padding(.bottom, 16)
                 Text("Omega Store").font(.system(size: 30, weight: .bold))
-                Text("Version \(model.version.isEmpty ? "…" : model.version)  ·  iPhone and iPad")
+                Text("\(model.storeVersion)  ·  iPhone and iPad")
                     .font(.body).foregroundStyle(.secondary).padding(.top, 3)
                 Spacer(minLength: 24)
                 Divider()
@@ -42,7 +42,7 @@ struct StoreView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Omega Store").font(.system(size: 23, weight: .bold))
                         Text(
-                            model.version.isEmpty ? "iPhone and iPad" : "Version \(model.version)  ·  iPhone and iPad"
+                            model.version.isEmpty ? "iPhone and iPad" : "\(model.storeVersion)  ·  iPhone and iPad"
                         ).foregroundStyle(.secondary)
                     }
                     Spacer()
@@ -63,6 +63,8 @@ struct StoreView: View {
         .background(Color(nsColor: .windowBackgroundColor))
         .animation(screenAnimation, value: model.screen)
         .onChange(of: model.screen) { _, screen in
+            showDetails = false
+            confirmReplacement = false
             switch screen {
             case .account: focus = model.email.isEmpty ? .email : .password
             case .verify: focus = .code
@@ -87,6 +89,17 @@ struct StoreView: View {
         switch model.screen {
         case .checking, .intro: EmptyView()
         case .searching: waiting("Looking for devices…", detail: "Keep your iPhone or iPad unlocked.", canStop: true)
+        case .chooseDevice:
+            heading("Choose a device", "Select the unlocked device where you want to install Omega Store.")
+            Picker("Install on", selection: $model.deviceID) {
+                Text("Select a device").tag("")
+                ForEach(model.devices) { item in
+                    Text("\(item.label)  ·  \(item.software)").tag(item.id)
+                }
+            }
+            footer("Continue", disabled: model.target == nil, action: model.preflight)
+        case .checkingDevice:
+            waiting("Checking connection…", detail: "Keep your device unlocked. Choose Trust in Finder if prompted.", canStop: true)
         case .account: account
         case .authorizing:
             waiting("Signing in…", detail: "Look for a verification request on your trusted devices.", canStop: true)
@@ -94,6 +107,7 @@ struct StoreView: View {
         case .team:
             heading("Choose a team", "Use the same team when signing in to Omega Store.")
             Picker("Team", selection: $model.teamID) {
+                Text("Select a team").tag("")
                 ForEach(model.request?.choices ?? []) { team in
                     Text("\(team.label) (\(team.id))").tag(team.id)
                 }
@@ -128,6 +142,8 @@ struct StoreView: View {
                     "Revoking \(name) can’t be undone. Apps signed with it may need to be reinstalled, even if this installation fails."
                 )
             }
+        case .preparing:
+            waiting("Checking availability…", detail: "Checking your team’s App IDs and the installed version of Omega Store.", canStop: true)
         case .pairing:
             waiting(
                 "Pairing with \(model.targetName)…",
@@ -142,17 +158,19 @@ struct StoreView: View {
                 canStop: false)
         case .retryTransfer:
             heading(
-                "One last step",
-                "Omega Store is installed. Reconnect the same device, unlock it and retry copying its pairing record."
+                "Finish pairing",
+                "Reconnect and unlock \(model.targetName). Loader will check the installed build and retry pairing without signing or installing again."
             )
             footer("Retry Pairing") { model.retryTransfer() }
         case .done:
-            Image(systemName: "checkmark.circle.fill").font(.system(size: 38)).foregroundStyle(.green)
-                .accessibilityHidden(true)
-            heading(
-                "Installation complete",
-                "You can disconnect \(model.targetName). Trust your developer profile in Settings if prompted, then open Omega Store and finish setup."
-            )
+            Label("Installed and paired", systemImage: "checkmark.circle.fill")
+                .font(.title2.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 12) {
+                instruction(1, "Disconnect your \(model.target?.kind ?? "device"). Approve Developer Mode or developer trust in Settings if prompted.")
+                instruction(2, "Connect to Wi-Fi and turn on LocalDevVPN.")
+                instruction(3, "Open Omega Store, sign in with the same Apple Account if asked, then refresh the Store.")
+            }
             primary("Done") { NSApp.terminate(nil) }
         case .failed(let reason):
             let error = Recovery(reason)
@@ -161,21 +179,28 @@ struct StoreView: View {
         }
     }
 
+    private func instruction(_ step: Int, _ detail: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 9) {
+            Image(systemName: "\(step).circle").foregroundStyle(.secondary)
+            Text(detail).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Step \(step). \(detail)")
+    }
+
     private var account: some View {
         VStack(spacing: 15) {
             HStack {
-                if model.devices.count == 1 {
-                    Label(model.targetName, systemImage: model.devices.first?.tablet == true ? "ipad" : "iphone")
-                        .font(.headline).lineLimit(1)
-                    Spacer()
-                    if let version = model.devices.first?.version {
-                        Text("USB  ·  \(version)").foregroundStyle(.secondary)
-                    }
-                } else {
-                    Picker("Install on", selection: $model.deviceID) {
-                        ForEach(model.devices) { item in Text(item.label).tag(item.id) }
-                    }
+                Label(model.targetName, systemImage: model.target?.tablet == true ? "ipad" : "iphone")
+                    .font(.headline).lineLimit(1).help(model.targetName)
+                Spacer()
+                if let target = model.target {
+                    Text("USB  ·  \(target.software)").foregroundStyle(.secondary)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
+                Button("Change", action: model.findDevices)
+                    .buttonStyle(.link)
+                    .accessibilityLabel("Find a different device")
             }
             VStack(spacing: 9) {
                 TextField("Apple Account email", text: $model.email)
@@ -188,7 +213,7 @@ struct StoreView: View {
             .controlSize(.large)
             HStack(alignment: .top, spacing: 9) {
                 Text(
-                    "Installation uses your Apple Account to sign the app and enables Wi-Fi debugging for on-device refresh."
+                    "Loader signs the app, enables Wi-Fi debugging and pairs your device. Apple may ask for a code."
                 )
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -220,8 +245,7 @@ struct StoreView: View {
             }
             footer(
                 "Install Omega Store",
-                disabled: model.email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                    || model.password.isEmpty || model.deviceID.isEmpty,
+                disabled: !model.canInstall,
                 action: model.install)
         }
     }
@@ -295,7 +319,7 @@ struct StoreView: View {
     @ViewBuilder private func primary(_ title: String, action: @escaping () -> Void) -> some View {
         let button = Button(action: action) {
             Text(title).fontWeight(.semibold).frame(minWidth: 128, minHeight: 24)
-        }.keyboardShortcut(.defaultAction).controlSize(.large).buttonBorderShape(.capsule).tint(.blue)
+        }.keyboardShortcut(.defaultAction).controlSize(.large).buttonBorderShape(.capsule)
         if #available(macOS 26, *), !reduceTransparency, activeState == .key {
             button.buttonStyle(.glassProminent)
         } else {

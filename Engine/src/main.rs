@@ -62,6 +62,12 @@ async fn main() {
         }
         [mode] if !cfg!(feature = "local-xcode") && mode == "check" => sideload::inspect(),
         [mode] if mode == "devices" => device::list().await,
+        [mode] if !cfg!(feature = "local-xcode") && mode == "preflight" => {
+            match receive::<String>() {
+                Ok(token) => device::check(&token).await,
+                Err(error) => Err(error),
+            }
+        }
         [mode] if !cfg!(feature = "local-xcode") && mode == "install" => sideload::install().await,
         _ => Err(Failure::Stopped),
     };

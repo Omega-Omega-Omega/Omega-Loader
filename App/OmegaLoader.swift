@@ -20,7 +20,7 @@ import SwiftUI
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .appInfo) {
                 Button("Find Connected Devices") { installer.findDevices() }
-                    .disabled(installer.screen != .intro && installer.screen != .account)
+                    .disabled(![Screen.intro, .chooseDevice, .account].contains(installer.screen))
                     .keyboardShortcut("r", modifiers: .command)
             }
         }
