@@ -1,0 +1,641 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "extended-srgb:0.00000,0.59216,1.00000,1.00000",
+          "extended-srgb:0.00000,0.27451,0.80000,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "extended-srgb:0.00000,0.59216,1.00000,1.00000",
+          "extended-srgb:0.00000,0.27451,0.80000,1.00000"
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "name": "Curled edge",
+      "layers": [
+        {
+          "name": "Peel lip",
+          "image-name": "Peel-lip.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.94118,0.96078,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 1,
+          "glass": true
+        },
+        {
+          "name": "Fold reflection",
+          "image-name": "Fold-reflection.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "linear-gradient": [
+                  "extended-srgb:0.88235,0.91765,0.96471,1.00000",
+                  "extended-srgb:1.00000,1.00000,1.00000,1.00000"
+                ]
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "linear-gradient": [
+                  "extended-srgb:0.27059,0.30980,0.40784,1.00000",
+                  "extended-srgb:0.86667,0.90980,0.99216,1.00000"
+                ]
+              }
+            }
+          ],
+          "opacity": 0.84,
+          "glass": true
+        },
+        {
+          "name": "Rolled highlight",
+          "image-name": "Rolled-highlight.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.90196,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.36,
+          "glass": true
+        },
+        {
+          "name": "Peel underside",
+          "image-name": "Peel-underside.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "linear-gradient": [
+                  "extended-srgb:0.47451,0.58431,0.74118,1.00000",
+                  "extended-srgb:0.92941,0.97255,1.00000,1.00000"
+                ]
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "linear-gradient": [
+                  "extended-srgb:0.15686,0.18039,0.23922,1.00000",
+                  "extended-srgb:0.63529,0.71373,0.82353,1.00000"
+                ]
+              }
+            }
+          ],
+          "opacity": 1,
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.94
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.02
+      },
+      "refractivity": {
+        "enabled": true,
+        "depth": 0.12,
+        "strength": 0.16
+      }
+    },
+    {
+      "name": "Silver movement",
+      "layers": [
+        {
+          "name": "Drive wheel",
+          "image-name": "Drive-wheel.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "linear-gradient": [
+                  "extended-srgb:0.98824,0.98824,0.99608,1.00000",
+                  "extended-srgb:0.89804,0.89804,0.92157,1.00000"
+                ]
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "linear-gradient": [
+                  "extended-srgb:0.92549,0.94510,0.96471,1.00000",
+                  "extended-srgb:0.71373,0.76471,0.80784,1.00000"
+                ]
+              }
+            }
+          ],
+          "opacity": 0.92,
+          "glass": true
+        },
+        {
+          "name": "Pinion",
+          "image-name": "Pinion.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "linear-gradient": [
+                  "extended-srgb:0.89804,0.90196,0.92941,1.00000",
+                  "extended-srgb:0.70980,0.72941,0.77647,1.00000"
+                ]
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "linear-gradient": [
+                  "extended-srgb:0.54510,0.59608,0.64706,1.00000",
+                  "extended-srgb:0.42353,0.47059,0.53333,1.00000"
+                ]
+              }
+            }
+          ],
+          "opacity": 0.67,
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.78
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.045
+      },
+      "refractivity": {
+        "enabled": true,
+        "depth": 0.12,
+        "strength": 0.16
+      }
+    },
+    {
+      "name": "Settings sheet",
+      "layers": [
+        {
+          "name": "Graphite",
+          "image-name": "Graphite.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "linear-gradient": [
+                  "extended-srgb:0.69804,0.70196,0.72549,1.00000",
+                  "extended-srgb:0.45490,0.45490,0.49412,1.00000"
+                ]
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "linear-gradient": [
+                  "extended-srgb:0.20392,0.21569,0.24706,1.00000",
+                  "extended-srgb:0.07843,0.09020,0.12549,1.00000"
+                ]
+              }
+            }
+          ],
+          "opacity": 1,
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.12
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.015
+      },
+      "refractivity": {
+        "enabled": false,
+        "depth": 0.12,
+        "strength": 0.16
+      }
+    },
+    {
+      "name": "Omega engineering drawing",
+      "layers": [
+        {
+          "name": "Omega outline",
+          "image-name": "Omega-outline.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 1,
+          "glass": true
+        },
+        {
+          "name": "Omega frost",
+          "image-name": "Omega-frost.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.65882,0.89020,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.65882,0.89020,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.42,
+          "glass": false
+        },
+        {
+          "name": "Construction circle 226",
+          "image-name": "Construction-circle-226.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.55,
+          "glass": false
+        },
+        {
+          "name": "Construction circle 356",
+          "image-name": "Construction-circle-356.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.55,
+          "glass": false
+        },
+        {
+          "name": "Ascending diagonal",
+          "image-name": "Ascending-diagonal.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.36,
+          "glass": false
+        },
+        {
+          "name": "Descending diagonal",
+          "image-name": "Descending-diagonal.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.36,
+          "glass": false
+        },
+        {
+          "name": "Grid horizontal 128",
+          "image-name": "Grid-horizontal-128.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.53,
+          "glass": false
+        },
+        {
+          "name": "Grid vertical 128",
+          "image-name": "Grid-vertical-128.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.53,
+          "glass": false
+        },
+        {
+          "name": "Grid horizontal 256",
+          "image-name": "Grid-horizontal-256.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.53,
+          "glass": false
+        },
+        {
+          "name": "Grid vertical 256",
+          "image-name": "Grid-vertical-256.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.53,
+          "glass": false
+        },
+        {
+          "name": "Grid horizontal 384",
+          "image-name": "Grid-horizontal-384.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.53,
+          "glass": false
+        },
+        {
+          "name": "Grid vertical 384",
+          "image-name": "Grid-vertical-384.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.53,
+          "glass": false
+        },
+        {
+          "name": "Grid horizontal 512",
+          "image-name": "Grid-horizontal-512.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.53,
+          "glass": false
+        },
+        {
+          "name": "Grid vertical 512",
+          "image-name": "Grid-vertical-512.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.53,
+          "glass": false
+        },
+        {
+          "name": "Grid horizontal 640",
+          "image-name": "Grid-horizontal-640.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.53,
+          "glass": false
+        },
+        {
+          "name": "Grid vertical 640",
+          "image-name": "Grid-vertical-640.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.53,
+          "glass": false
+        },
+        {
+          "name": "Grid horizontal 768",
+          "image-name": "Grid-horizontal-768.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.53,
+          "glass": false
+        },
+        {
+          "name": "Grid vertical 768",
+          "image-name": "Grid-vertical-768.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.53,
+          "glass": false
+        },
+        {
+          "name": "Grid horizontal 896",
+          "image-name": "Grid-horizontal-896.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.53,
+          "glass": false
+        },
+        {
+          "name": "Grid vertical 896",
+          "image-name": "Grid-vertical-896.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.86275,0.96471,1.00000,1.00000"
+              }
+            }
+          ],
+          "opacity": 0.53,
+          "glass": false
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      },
+      "refractivity": {
+        "enabled": false,
+        "depth": 0.12,
+        "strength": 0.16
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

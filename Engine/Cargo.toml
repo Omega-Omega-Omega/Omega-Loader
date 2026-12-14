@@ -1,0 +1,37 @@
+[package]
+name = "omega-loader-engine"
+version = "1.0.0"
+edition = "2024"
+description = "Omega Store installer for macOS, derived from iLoader"
+license = "MIT"
+publish = false
+
+[features]
+local-xcode = []
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+idevice = { version = "=0.1.68", features = ["usbmuxd", "house_arrest", "afc", "remote_pairing", "pair"] }
+isideload = { path = "vendor/isideload" }
+keyring = { version = "3.6.3", features = ["apple-native"] }
+futures = "0.3.34"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "time"] }
+rustls = "0.23.48"
+plist = "1.10.5"
+plist-macro = "0.1.6"
+rootcause = "0.13.0"
+uuid = { version = "1", features = ["v4"] }
+sha2 = "0.11.3"
+hex = "0.4.3"
+tempfile = "3.27.0"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+
+[profile.release]
+strip = true
+
+[dev-dependencies]
+async-trait = "0.1"
+apple-codesign-quick = "=0.1.0"
+rsa = "0.9.10"
+x509-cert = "0.2.5"
